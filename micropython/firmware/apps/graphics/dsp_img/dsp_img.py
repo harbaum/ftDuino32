@@ -1,0 +1,33 @@
+from ftduino32.display.st7735_fb import TFT
+
+tft=TFT()
+tft.fill(tft.BLACK)
+
+f=open('flower160x80.bmp', 'rb')
+if f.read(2) == b'BM':  #header
+    dummy = f.read(8) #file size(4), creator bytes(4)
+    offset = int.from_bytes(f.read(4), 'little')
+    hdrsize = int.from_bytes(f.read(4), 'little')
+    width = int.from_bytes(f.read(4), 'little')
+    height = int.from_bytes(f.read(4), 'little')
+    if int.from_bytes(f.read(2), 'little') == 1: #planes must be 1
+        depth = int.from_bytes(f.read(2), 'little')
+        if depth == 24 and int.from_bytes(f.read(4), 'little') == 0:#compress method == uncompressed
+            print("Image size:", width, "x", height)
+            rowsize = (width * 3 + 3) & ~3
+            if height < 0:
+                height = -height
+                flip = False
+            else:
+                flip = True
+
+            for row in range(height):
+                if flip: pos = offset + (height - 1 - row) * rowsize
+                else:    pos = offset + row * rowsize
+                if f.tell() != pos:
+                    dummy = f.seek(pos)
+                for col in range(width):
+                    bgr = f.read(3)
+                    tft.pixel(col, row, TFT.rgb(bgr[2],bgr[1],bgr[0]))
+
+            tft.show()
